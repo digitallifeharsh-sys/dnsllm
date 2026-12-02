@@ -5,7 +5,9 @@
   "type": "module",
   "description": "DNS local AI assistant powered by Ollama, EJS, Tailwind CSS and MySQL",
   "scripts": {
+    "prestart": "npm run css:build",
     "start": "node index.js",
+    "predev": "npm run css:build",
     "dev": "node --watch index.js",
     "css:build": "tailwindcss -i ./src/styles/input.css -o ./public/css/app.css --minify",
     "css:watch": "tailwindcss -i ./src/styles/input.css -o ./public/css/app.css --watch"
