@@ -50,10 +50,11 @@ router.post('/setup', async (req, res, next) => {
   const username = String(req.body.username || '').trim();
   const phone = String(req.body.phone || '').replace(/\D/g, '');
   const password = String(req.body.password || '');
-  if (!fullName || !/^[a-zA-Z0-9_.-]{3,40}$/.test(username) || !/^[6-9]\d{9}$/.test(phone) || password.length < 8) {
+  const twofactorApiKey = String(req.body.twofactor_api_key || '').trim();
+  if (!fullName || !/^[a-zA-Z0-9_.-]{3,40}$/.test(username) || !/^[6-9]\d{9}$/.test(phone) || password.length < 8 || !twofactorApiKey) {
     return res.status(400).render('auth/setup', {
       title: 'Create DNS LLM Admin',
-      error: 'Name, username (3-40 characters), valid 10-digit Indian mobile and password (minimum 8 characters) are required.'
+      error: 'Name, username, valid 10-digit Indian mobile, password (minimum 8 characters), and 2Factor API key are required.'
     });
   }
   try {
@@ -62,6 +63,10 @@ router.post('/setup', async (req, res, next) => {
     await pool.execute(
       "INSERT INTO llm_users (full_name, username, phone, password_hash, role) VALUES (?, ?, ?, ?, 'SUPER_ADMIN')",
       [fullName, username, phone, hash]
+    );
+    await pool.execute(
+      'INSERT INTO llm_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)',
+      ['twofactor_api_key', twofactorApiKey]
     );
     res.redirect('/login?created=1');
   } catch (error) {
@@ -96,7 +101,8 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).render('auth/login', { title: 'Sign in · DNS LLM', error: 'Invalid username or password.', success: null });
     }
 
-    const apiKey = process.env.TWOFACTOR_API_KEY;
+    const [[setting]] = await pool.query('SELECT setting_value FROM llm_settings WHERE setting_key = ? LIMIT 1', ['twofactor_api_key']);
+    const apiKey = setting?.setting_value;
     if (!apiKey) {
       return res.status(503).render('auth/login', {
         title: 'Sign in · DNS LLM',
@@ -107,7 +113,7 @@ router.post('/login', async (req, res, next) => {
 
     const otpResponse = await fetch(
       'https://2factor.in/API/V1/' + encodeURIComponent(apiKey) + '/SMS/' + encodeURIComponent(user.phone) + '/AUTOGEN',
-      { signal: AbortSignal.timeout(20000) }
+      { method: 'POST', signal: AbortSignal.timeout(20000) }
     );
     const otpData = await otpResponse.json();
     if (!otpResponse.ok || otpData.Status !== 'Success' || !otpData.Details) {
@@ -151,14 +157,16 @@ router.post('/login/verify', async (req, res, next) => {
     return res.status(400).render('auth/verify', { title: 'Verify OTP · DNS LLM', error: 'Enter the OTP received on your phone.', phone: pending.phone });
   }
   try {
-    const apiKey = process.env.TWOFACTOR_API_KEY;
+    const [[setting]] = await pool.query('SELECT setting_value FROM llm_settings WHERE setting_key = ? LIMIT 1', ['twofactor_api_key']);
+    const apiKey = setting?.setting_value;
+    if (!apiKey) throw new Error('2Factor API key is not configured. Contact the administrator.');
     const verifyResponse = await fetch(
       'https://2factor.in/API/V1/' + encodeURIComponent(apiKey) + '/SMS/VERIFY/' +
       encodeURIComponent(pending.otpSessionId) + '/' + encodeURIComponent(otp),
-      { signal: AbortSignal.timeout(20000) }
+      { method: 'POST', signal: AbortSignal.timeout(20000) }
     );
     const verifyData = await verifyResponse.json();
-    if (!verifyResponse.ok || verifyData.Status !== 'Success') {
+    if (!verifyResponse.ok || verifyData.Status !== 'Success' || verifyData.Details !== 'OTP Matched') {
       return res.status(401).render('auth/verify', {
         title: 'Verify OTP · DNS LLM',
         error: 'OTP is incorrect or expired. Please try again.',
