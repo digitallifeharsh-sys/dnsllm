@@ -23,7 +23,11 @@
         <p class="text-sm font-semibold text-white">DNS Education Assistant</p>
         <p class="mt-1 text-xs text-slate-500">Private local model · <%= model %></p>
       </div>
-      <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">● Local model</span>
+      <div class="flex items-center gap-3">
+        <span class="hidden text-xs text-slate-400 sm:inline"><%= currentUser || 'Admin' %></span>
+        <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">● Local model</span>
+        <form method="post" action="/logout"><button class="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 transition hover:border-rose-400 hover:text-rose-300">Logout</button></form>
+      </div>
     </header>
 
     <section id="messages" class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 overflow-y-auto px-4 py-8 md:px-8">
