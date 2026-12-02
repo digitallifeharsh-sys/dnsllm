@@ -30,6 +30,29 @@ export async function initializeDatabase() {
   const connection = await pool.getConnection();
   try {
     await connection.ping();
+
+    await connection.query(`CREATE TABLE IF NOT EXISTS llm_users (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      full_name VARCHAR(120) NOT NULL,
+      username VARCHAR(100) NOT NULL,
+      phone VARCHAR(24) NOT NULL,
+      password_hash VARCHAR(255) NOT NULL,
+      role ENUM('SUPER_ADMIN','ADMIN','USER') NOT NULL DEFAULT 'USER',
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      UNIQUE KEY uq_llm_users_username (username),
+      KEY idx_llm_users_phone (phone)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+    await connection.query(`CREATE TABLE IF NOT EXISTS llm_settings (
+      setting_key VARCHAR(100) NOT NULL,
+      setting_value TEXT NOT NULL,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (setting_key)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
     await connection.query(`CREATE TABLE IF NOT EXISTS llm_conversations (
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
       user_id BIGINT UNSIGNED NULL,
@@ -37,7 +60,9 @@ export async function initializeDatabase() {
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       PRIMARY KEY (id),
-      KEY idx_llm_conversations_updated (updated_at)
+      KEY idx_llm_conversations_user_updated (user_id, updated_at),
+      CONSTRAINT fk_llm_conversations_user
+        FOREIGN KEY (user_id) REFERENCES llm_users(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
     await connection.query(`CREATE TABLE IF NOT EXISTS llm_messages (
@@ -64,7 +89,9 @@ export async function initializeDatabase() {
       error_message VARCHAR(500) NULL,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (id),
-      KEY idx_llm_documents_created (created_at)
+      KEY idx_llm_documents_user_created (user_id, created_at),
+      CONSTRAINT fk_llm_documents_user
+        FOREIGN KEY (user_id) REFERENCES llm_users(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
     await connection.query(`CREATE TABLE IF NOT EXISTS llm_document_chunks (
