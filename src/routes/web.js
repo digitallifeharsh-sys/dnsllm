@@ -13,6 +13,8 @@ router.get('/', async (_req, res, next) => {
     res.render('chat/index', {
       title: 'DNS AI Assistant',
       conversations: rows,
+      activeConversation: null,
+      messages: [],
       model: chatModel
     });
   } catch (error) {
