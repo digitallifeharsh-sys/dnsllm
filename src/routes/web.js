@@ -106,13 +106,13 @@ router.post('/login', async (req, res, next) => {
     if (!apiKey) {
       return res.status(503).render('auth/login', {
         title: 'Sign in · DNS LLM',
-        error: '2Factor API key is missing. Add TWOFACTOR_API_KEY to your local .env file and restart the app.',
+        error: '2Factor API key is not configured in DNS LLM settings. Complete the first-time setup with your API key.',
         success: null
       });
     }
 
     const otpResponse = await fetch(
-      'https://2factor.in/API/V1/' + encodeURIComponent(apiKey) + '/SMS/' + encodeURIComponent(user.phone) + '/AUTOGEN',
+      'https://2factor.in/API/V1/' + encodeURIComponent(apiKey) + '/SMS/' + encodeURIComponent('91' + user.phone) + '/AUTOGEN',
       { method: 'POST', signal: AbortSignal.timeout(20000) }
     );
     const otpData = await otpResponse.json();
