@@ -1,0 +1,66 @@
+<%- include('../partials/header', { title }) %>
+<div class="flex min-h-screen">
+  <aside class="hidden w-72 shrink-0 border-r border-slate-800 bg-slate-900/70 p-5 md:flex md:flex-col">
+    <a href="/" class="mb-8 flex items-center gap-3 text-lg font-semibold tracking-tight">
+      <span class="grid h-10 w-10 place-items-center rounded-xl bg-indigo-500 text-white">D</span>
+      DNS <span class="text-indigo-300">AI</span>
+    </a>
+    <button id="new-chat" class="mb-6 flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-400">
+      <span class="text-xl leading-none">+</span> New chat
+    </button>
+    <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Recent chats</p>
+    <nav class="space-y-1 overflow-y-auto">
+      <% (conversations || []).forEach((item) => { %>
+        <a href="/chat/<%= item.id %>" class="block truncate rounded-lg px-3 py-2.5 text-sm <%= activeConversation && Number(activeConversation.id) === Number(item.id) ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' %>"><%= item.title %></a>
+      <% }) %>
+    </nav>
+    <div class="mt-auto border-t border-slate-800 pt-4 text-xs text-slate-500">Local AI · Ollama</div>
+  </aside>
+
+  <main class="flex min-w-0 flex-1 flex-col">
+    <header class="flex items-center justify-between border-b border-slate-800 px-5 py-4 md:px-8">
+      <div>
+        <p class="text-sm font-semibold text-white">DNS Education Assistant</p>
+        <p class="mt-1 text-xs text-slate-500">Private local model · <%= model %></p>
+      </div>
+      <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">● Local model</span>
+    </header>
+
+    <section id="messages" class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 overflow-y-auto px-4 py-8 md:px-8">
+      <% if (typeof messages !== 'undefined' && messages.length) { %>
+        <% messages.forEach((item) => { %>
+          <article class="max-w-[90%] rounded-2xl px-5 py-4 <%= item.role === 'user' ? 'ml-auto bg-indigo-600 text-white' : 'mr-auto border border-slate-800 bg-slate-900 text-slate-200' %>">
+            <p class="mb-2 text-xs font-semibold uppercase tracking-wide opacity-60"><%= item.role === 'user' ? 'You' : 'DNS AI' %></p>
+            <p class="whitespace-pre-wrap break-words text-sm leading-7"><%= item.content %></p>
+          </article>
+        <% }) %>
+      <% } else { %>
+        <div id="welcome" class="my-auto text-center">
+          <div class="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-500/15 text-3xl text-indigo-300">✦</div>
+          <h1 class="text-3xl font-semibold tracking-tight text-white md:text-4xl">How can I help you today?</h1>
+          <p class="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-400">Ask questions, work with your study material, or get help with DNS Academy tasks.</p>
+          <div class="mx-auto mt-8 grid max-w-2xl gap-3 text-left sm:grid-cols-2">
+            <button class="prompt-card rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm text-slate-300 transition hover:border-indigo-400" data-prompt="Explain a topic in simple Hindi with examples.">Explain a topic <span class="mt-2 block text-xs text-slate-500">Simple explanations with examples</span></button>
+            <button class="prompt-card rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm text-slate-300 transition hover:border-indigo-400" data-prompt="Help me prepare a weekly study plan.">Create a study plan <span class="mt-2 block text-xs text-slate-500">Plan lessons and revision</span></button>
+          </div>
+        </div>
+      <% } %>
+    </section>
+
+    <div class="mx-auto w-full max-w-4xl px-4 pb-6 md:px-8">
+      <form id="chat-form" class="rounded-2xl border border-slate-700 bg-slate-900 p-2 shadow-2xl shadow-black/20">
+        <textarea id="message-input" rows="2" maxlength="12000" placeholder="Message DNS AI..." class="max-h-44 min-h-14 w-full resize-y bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-slate-500"></textarea>
+        <div class="flex items-center justify-between px-2 pb-1">
+          <p id="status" class="text-xs text-slate-500">Responses generated on your local Ollama model</p>
+          <button id="send-button" type="submit" class="rounded-xl bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50">Send ↑</button>
+        </div>
+      </form>
+      <p class="mt-3 text-center text-[11px] text-slate-600">AI can make mistakes. Verify important academic and official information.</p>
+    </div>
+  </main>
+</div>
+<script>
+  window.DNS_LLM = { conversationId: <%- JSON.stringify(activeConversation ? Number(activeConversation.id) : null) %> };
+</script>
+<script src="/js/chat.js" defer></script>
+<%- include('../partials/footer') %>
