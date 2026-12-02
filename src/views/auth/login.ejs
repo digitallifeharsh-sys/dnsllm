@@ -1,16 +1,37 @@
-<%- include('../partials/header', { title }) %>
-<main class="flex min-h-screen items-center justify-center px-5 py-10">
-  <section class="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
-    <div class="mb-8 flex items-center gap-3"><div class="grid h-11 w-11 place-items-center rounded-2xl bg-indigo-500 text-xl font-bold text-white">D</div><div><p class="text-lg font-bold text-white">DNS <span class="text-indigo-300">LLM</span></p><p class="text-xs text-slate-400">Private AI workspace</p></div></div>
-    <h1 class="text-2xl font-bold text-white">Welcome back</h1><p class="mt-2 text-sm text-slate-400">Sign in to your DNS AI dashboard.</p>
-    <% if (success) { %><div class="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300"><%= success %></div><% } %>
-    <% if (error) { %><div class="mt-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300"><%= error %></div><% } %>
-    <form method="post" action="/login" class="mt-6 space-y-5">
-      <label class="block text-sm text-slate-300">Username<input name="username" required autocomplete="username" autofocus class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-indigo-400"></label>
-      <label class="block text-sm text-slate-300">Password<input name="password" type="password" required autocomplete="current-password" class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-indigo-400"></label>
-      <button class="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white transition hover:bg-indigo-400">Continue to OTP <span aria-hidden="true">→</span></button>
-    </form>
-    <p class="mt-6 text-center text-xs text-slate-500">Protected by password and 2Factor SMS verification</p>
-  </section>
-</main>
-<%- include('../partials/footer') %>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | DNS LLM</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--primary:#5D5FEF;--primary-dark:#484AE0;--body-bg:#F5F6FA;--text-dark:#252A3A;--muted:#9298A8;--border:#EAECF2}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--body-bg);color:var(--text-dark);font:14px Inter,system-ui,sans-serif}
+    .auth-wrap{min-height:100vh;display:grid;place-items:center;padding:28px 16px}
+    .auth-card{width:100%;max-width:560px;border:0;border-radius:14px;box-shadow:0 12px 40px rgba(30,40,80,.08);overflow:hidden}
+    .auth-card .card-body{padding:clamp(24px,5vw,48px)}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}.brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:11px;background:var(--primary);color:#fff;font-size:20px;font-weight:800}
+    .brand-name{font-size:20px;font-weight:800;letter-spacing:-.5px}.brand-name span{color:var(--primary)}.brand-sub{font-size:11px;color:var(--muted);margin-top:2px}
+    h1{font-size:25px;font-weight:750;letter-spacing:-.6px;margin-bottom:8px}.intro{color:var(--muted);line-height:1.65;margin-bottom:26px}
+    .form-label{font-weight:600;color:#454B60;font-size:13px}.form-control{min-height:46px;border-color:var(--border);border-radius:9px;padding:11px 13px}.form-control:focus{border-color:var(--primary);box-shadow:0 0 0 .2rem rgba(93,95,239,.12)}
+    .btn-primary{min-height:46px;border-radius:9px;background:var(--primary);border-color:var(--primary);font-weight:650}.btn-primary:hover{background:var(--primary-dark);border-color:var(--primary-dark)}
+    .security-note{border-top:1px solid var(--border);margin-top:25px;padding-top:18px;text-align:center;color:var(--muted);font-size:11px}
+    @media(max-width:480px){.auth-wrap{padding:14px}.auth-card .card-body{padding:24px 20px}h1{font-size:22px}}
+  </style>
+</head>
+<body>
+<main class="auth-wrap"><section class="card auth-card"><div class="card-body">
+  <div class="brand"><div class="brand-mark">D</div><div><div class="brand-name">DNS <span>LLM</span></div><div class="brand-sub">Private AI workspace</div></div></div>
+  <h1>Welcome back</h1><p class="intro">Sign in using your username and password. You’ll then verify with a one-time code.</p>
+  <% if (success) { %><div class="alert alert-success"><%= success %></div><% } %>
+  <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+  <form method="post" action="/login">
+    <div class="mb-3"><label class="form-label">Username</label><input class="form-control" name="username" autocomplete="username" required autofocus></div>
+    <div class="mb-4"><label class="form-label">Password</label><input type="password" class="form-control" name="password" autocomplete="current-password" required></div>
+    <button class="btn btn-primary w-100">Continue to OTP</button>
+  </form>
+  <div class="security-note">Protected by password and 2Factor SMS verification</div>
+</div></section></main>
+</body></html>
