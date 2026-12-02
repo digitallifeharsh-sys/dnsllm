@@ -19,6 +19,7 @@ export const pool = mysql.createPool({
   database: databaseName,
   waitForConnections: true,
   connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
+  allowPublicKeyRetrieval: true,
   queueLimit: 0,
   charset: 'utf8mb4',
   timezone: 'Z',
