@@ -1,0 +1,15 @@
+<%- include('../partials/header', { title }) %>
+<main class="flex min-h-screen items-center justify-center px-5 py-10">
+  <section class="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+    <div class="mb-8 flex items-center gap-3"><div class="grid h-11 w-11 place-items-center rounded-2xl bg-indigo-500 text-xl font-bold text-white">D</div><div><p class="text-lg font-bold text-white">DNS <span class="text-indigo-300">LLM</span></p><p class="text-xs text-slate-400">Two-step verification</p></div></div>
+    <div class="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-indigo-500/15 text-2xl text-indigo-300">✉</div>
+    <h1 class="text-2xl font-bold text-white">Verify your mobile</h1><p class="mt-2 text-sm leading-6 text-slate-400">We sent a verification code to +91 <%= phone %>. Enter the OTP to open your dashboard.</p>
+    <% if (error) { %><div class="mt-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300"><%= error %></div><% } %>
+    <form method="post" action="/login/verify" class="mt-6 space-y-5">
+      <label class="block text-sm text-slate-300">One-time password<input name="otp" required inputmode="numeric" autocomplete="one-time-code" maxlength="8" autofocus class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-4 text-center text-2xl tracking-[0.5em] text-white outline-none focus:border-indigo-400"></label>
+      <button class="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white transition hover:bg-indigo-400">Verify and sign in</button>
+    </form>
+    <a href="/login" class="mt-5 block text-center text-sm text-slate-400 hover:text-white">Back to login</a>
+  </section>
+</main>
+<%- include('../partials/footer') %>
