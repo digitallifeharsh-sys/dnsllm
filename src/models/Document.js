@@ -9,7 +9,7 @@ const Document = {
   },
   async listByUser(userId) {
     const [rows] = await pool.query(
-      'SELECT id, original_name, file_size, status, chunk_count, created_at FROM llm_documents WHERE user_id = ? ORDER BY created_at DESC',
+      'SELECT id, original_name, file_size, status, chunk_count, error_message, created_at FROM llm_documents WHERE user_id = ? ORDER BY created_at DESC',
       [userId]
     );
     return rows;
