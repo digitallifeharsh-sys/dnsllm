@@ -20,11 +20,12 @@
     "express-session": "^1.18.1",
     "helmet": "^8.1.0",
     "mysql2": "^3.14.1",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "pdf-parse": "^1.1.1"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.21",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.17"
   }
-}
+}\n
