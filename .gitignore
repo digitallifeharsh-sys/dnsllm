@@ -1,6 +1,5 @@
 node_modules/
 .env
-uploads/*
-!uploads/.gitkeep
+private_uploads/
 *.log
 .DS_Store
