@@ -2,7 +2,7 @@ import { pool } from '../config/database.js';
 import embeddingService from './embeddingService.js';
 
 function splitIntoChunks(text, size = 1100, overlap = 160) {
-  const clean = text.replace(/\\s+/g, ' ').trim();
+  const clean = text.replace(/\s+/g, ' ').trim();
   const chunks = [];
   let start = 0;
   while (start < clean.length) {
@@ -66,7 +66,7 @@ const ragService = {
       try { vector = JSON.parse(row.embedding_json); } catch {}
       return { content: row.content, source: row.original_name, score: cosineSimilarity(queryVector, vector) };
     }).filter(row => row.score > 0.12).sort((a,b) => b.score-a.score).slice(0,limit);
-    return ranked.map((row,i) => `[Source ${i+1}: ${row.source}]\\n${row.content}`).join('\\n\\n');
+    return ranked.map((row,i) => `[Source ${i+1}: ${row.source}]\n${row.content}`).join('\n\n');
   }
 };
 export default ragService;

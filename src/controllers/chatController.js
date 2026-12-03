@@ -42,7 +42,7 @@ const chatController = {
    await connection.commit(); connection.release(); connection=null;
    const context=await ragService.buildContext(message,req.session.userId);
    const messages=history.reverse().map(item=>({role:item.role,content:item.content}));
-   if(context)messages.unshift({role:'system',content:'Answer using the relevant DNS Academy document context. If the answer is not supported by it, say so. Mention source filenames.\\n\\n'+context});
+   if(context)messages.unshift({role:'system',content:'Answer using the relevant DNS Academy document context. If the answer is not supported by it, say so. Mention source filenames.\n\n'+context});
    const reply=await ollamaService.generateResponse(messages);
    await Message.create(conversationId,'assistant',reply);
    await Conversation.touch(conversationId);
