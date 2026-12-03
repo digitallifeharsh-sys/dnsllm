@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><%= title %></title><link rel="stylesheet" href="/css/app.css"></head>
+<body class="min-h-screen bg-slate-950 text-slate-100"><main class="mx-auto max-w-5xl p-6"><a class="text-cyan-400" href="/">← Open AI chat</a><h1 class="mt-6 text-3xl font-semibold">DNS LLM Dashboard</h1><p class="mt-2 text-slate-400">Welcome, <%= currentUser %></p>
+<div class="mt-8 grid gap-4 sm:grid-cols-2"><section class="rounded-xl border border-slate-800 bg-slate-900 p-5"><p class="text-slate-400">Conversations</p><p class="mt-2 text-3xl font-semibold"><%= conversations.length %></p></section><section class="rounded-xl border border-slate-800 bg-slate-900 p-5"><p class="text-slate-400">Knowledge documents</p><p class="mt-2 text-3xl font-semibold"><%= documents.length %></p></section></div>
+<div class="mt-6 flex gap-3"><a class="rounded-lg bg-cyan-600 px-4 py-2" href="/">Open Chat</a><a class="rounded-lg border border-slate-700 px-4 py-2" href="/documents">Manage PDFs</a></div></main></body></html>
