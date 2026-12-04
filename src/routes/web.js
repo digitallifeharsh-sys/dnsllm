@@ -3,13 +3,11 @@ import bcrypt from 'bcryptjs';
 import { pool } from '../config/database.js';
 import multer from 'multer';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import pdfParse from 'pdf-parse';
 import { answerFromKnowledgeBase, saveDocumentChunks, splitIntoChunks } from '../services/ragService.js';
 
 const router = Router();
-const ollamaUrl = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
 const chatModel = process.env.OLLAMA_CHAT_MODEL || 'qwen2.5:0.5b';
 
 function requireAuth(req, res, next) {
@@ -339,17 +337,6 @@ router.post('/api/chat', requireAuth, async (req, res) => {
       [conversationId, 'user', message]
     );
     await connection.commit();
-
-    const phoneMatch = message.match(/(?:\+?91[-\s]?)?([6-9]\d{9})/);
-    if (phoneMatch) {
-      const phone = phoneMatch[1];
-      await pool.execute(
-        `INSERT INTO llm_leads (full_name, phone, source, last_message, conversation_id)
-         VALUES (?, ?, 'CHATBOT', ?, ?)
-         ON DUPLICATE KEY UPDATE last_message = VALUES(last_message), conversation_id = VALUES(conversation_id), updated_at = CURRENT_TIMESTAMP`,
-        ['Chat lead ' + phone.slice(-4), phone, message.slice(0, 1000), conversationId]
-      );
-    }
 
     const result = await answerFromKnowledgeBase(message);
     await pool.execute(
