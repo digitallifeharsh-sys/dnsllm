@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const connectMongoDB = async () => {
+export async function connectMongoDB() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error('MONGODB_URI is missing. Add your MongoDB Atlas URI to .env.');
 
@@ -11,11 +11,4 @@ export const connectMongoDB = async () => {
 
   console.log('MongoDB Atlas connected successfully.');
   return mongoose.connection;
-};
-
-export const getVectorCollection = () => {
-  if (mongoose.connection.readyState !== 1) {
-    throw new Error('MongoDB Atlas is not connected.');
-  }
-  return mongoose.connection.db.collection(process.env.MONGODB_VECTOR_COLLECTION || 'document_chunks');
-};
+}
