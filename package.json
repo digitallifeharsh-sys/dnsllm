@@ -1,9 +1,9 @@
 {
   "name": "dnsllm",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "DNS local AI assistant powered by Ollama, EJS, Tailwind CSS and MySQL",
+  "description": "DNS AI lead assistant with Ollama RAG and MongoDB Atlas Vector Search",
   "scripts": {
     "prestart": "npm run css:build",
     "start": "node index.js",
@@ -19,8 +19,10 @@
     "express": "^5.3.0",
     "express-session": "^1.18.1",
     "helmet": "^8.1.0",
+    "mongoose": "^8.19.4",
     "mysql2": "^3.14.1",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "pdf-parse": "^1.1.1"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.21",
