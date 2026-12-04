@@ -22,6 +22,62 @@ async function userCount() {
   return Number(row.total);
 }
 
+
+router.get('/assistant', (req, res) => {
+  res.render('assistant/index', { title: 'DNS AI Assistant', leadActive: Boolean(req.session.publicLeadId) });
+});
+
+router.post('/api/public/leads', async (req, res) => {
+  const fullName = String(req.body?.fullName || '').trim().slice(0, 150);
+  const phone = String(req.body?.phone || '').replace(/\D/g, '').slice(-10);
+  const email = String(req.body?.email || '').trim().slice(0, 190) || null;
+  if (!fullName || !/^[6-9]\d{9}$/.test(phone)) {
+    return res.status(400).json({ success: false, message: 'Enter your name and a valid 10-digit Indian mobile number.' });
+  }
+  try {
+    await pool.execute(
+      \`INSERT INTO llm_leads (full_name, phone, email, source) VALUES (?, ?, ?, 'CHATBOT')
+       ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), email = VALUES(email), updated_at = CURRENT_TIMESTAMP\`,
+      [fullName, phone, email]
+    );
+    const [[lead]] = await pool.query('SELECT id FROM llm_leads WHERE phone = ? LIMIT 1', [phone]);
+    req.session.publicLeadId = lead.id;
+    res.json({ success: true, message: 'Thanks! You can now chat with DNS AI.' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+router.post('/api/public/chat', async (req, res) => {
+  const message = String(req.body?.message || '').trim();
+  if (!req.session.publicLeadId) return res.status(401).json({ success: false, message: 'Please share your contact details before starting the chat.' });
+  if (!message || message.length > 12000) return res.status(400).json({ success: false, message: 'Enter a message (maximum 12,000 characters).' });
+  try {
+    let conversationId = req.session.publicConversationId;
+    if (conversationId) {
+      const [[existing]] = await pool.query('SELECT id FROM llm_conversations WHERE id = ? AND user_id IS NULL', [conversationId]);
+      if (!existing) conversationId = null;
+    }
+    if (!conversationId) {
+      const [created] = await pool.execute(
+        'INSERT INTO llm_conversations (user_id, title) VALUES (NULL, ?)',
+        [message.slice(0, 70)]
+      );
+      conversationId = created.insertId;
+      req.session.publicConversationId = conversationId;
+      await pool.execute('UPDATE llm_leads SET conversation_id = ? WHERE id = ?', [conversationId, req.session.publicLeadId]);
+    }
+    await pool.execute('INSERT INTO llm_messages (conversation_id, role, content) VALUES (?, ?, ?)', [conversationId, 'user', message]);
+    const result = await answerFromKnowledgeBase(message);
+    await pool.execute('INSERT INTO llm_messages (conversation_id, role, content) VALUES (?, ?, ?)', [conversationId, 'assistant', result.reply]);
+    await pool.execute('UPDATE llm_conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?', [conversationId]);
+    await pool.execute('UPDATE llm_leads SET last_message = ? WHERE id = ?', [message.slice(0, 1000), req.session.publicLeadId]);
+    res.json({ success: true, conversationId, reply: result.reply, sources: result.sources, matchedChunks: result.matchedChunks });
+  } catch (error) {
+    res.status(502).json({ success: false, message: error.message });
+  }
+});
+
 router.get('/', requireAuth, async (req, res, next) => {
   try {
     const [[leadCount]] = await pool.query('SELECT COUNT(*) AS total FROM llm_leads');
@@ -52,8 +108,7 @@ router.get('/', requireAuth, async (req, res, next) => {
 router.get('/chat', requireAuth, async (req, res, next) => {
   try {
     const [conversations] = await pool.query(
-      'SELECT id, title, updated_at FROM llm_conversations WHERE user_id = ? ORDER BY updated_at DESC LIMIT 15',
-      [req.session.userId]
+      'SELECT id, title, updated_at FROM llm_conversations ORDER BY updated_at DESC LIMIT 30'
     );
     res.render('chat/index', {
       title: 'DNS AI Chatbot',
@@ -235,8 +290,8 @@ router.get('/chat/:id', requireAuth, async (req, res, next) => {
       return res.status(400).send('Invalid conversation ID');
     }
     const [[conversation]] = await pool.query(
-      'SELECT id, title FROM llm_conversations WHERE id = ? AND user_id = ?',
-      [conversationId, req.session.userId]
+      'SELECT id, title FROM llm_conversations WHERE id = ?',
+      [conversationId]
     );
     if (!conversation) return res.status(404).render('errors/404', { title: 'Chat not found' });
     const [messages] = await pool.query(
