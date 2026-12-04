@@ -1,73 +1,104 @@
 # DNS LLM
 
-DNS local AI assistant built with **Node.js, Express, EJS, Tailwind CSS, MySQL and Ollama**.
+DNS AI lead assistant built with **Node.js, Express, EJS, Tailwind CSS, MySQL, MongoDB Atlas Vector Search and Ollama**.
+
+## Features
+- Existing first-admin setup, username/password login and 2Factor SMS OTP flow retained.
+- Login opens an analytics dashboard (not the chat screen).
+- Lead management with search, manual lead entry and status tracking.
+- Conversation and message totals with recent conversation/lead lists.
+- PDF upload, text extraction, chunking and Ollama embeddings.
+- MongoDB Atlas Vector Search retrieval-augmented generation (RAG).
+- Ollama chat answers grounded in matching PDF content with source filenames.
 
 ## Requirements
 - Node.js 20+
 - MySQL 8+
-- Ollama installed and running
-- 2Factor.in SMS API key for OTP login
+- MongoDB Atlas cluster with Vector Search support
+- Ollama running locally
+- 2Factor.in SMS API key for the existing OTP login
 
-## Setup
+## Installation
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+```bash
+npm install
+cp .env.example .env
+nano .env
+```
 
-2. Create the database in MySQL:
-   ```sql
-   CREATE DATABASE llm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
+Keep your real `.env` local. Never commit credentials or the MongoDB URI to GitHub. If a MongoDB password was ever shared in chat, rotate it in Atlas before using it.
 
-3. Create and edit the local environment file:
-   ```bash
-   cp .env.example .env
-   nano .env
-   ```
-   Set your MySQL values, a long random `SESSION_SECRET`, and your 2Factor API key in `TWOFACTOR_API_KEY`. Keep `.env` private and never commit it.
+Create the MySQL database if needed:
 
-4. Download and start the Ollama model:
-   ```bash
-   ollama pull qwen2.5:0.5b
-   ollama pull nomic-embed-text
-   sudo systemctl start ollama
-   ```
+```sql
+CREATE DATABASE llm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
 
-5. Start the app. Tailwind CSS is built automatically before the server starts:
-   ```bash
-   npm start
-   ```
+Configure the existing MySQL values in `.env` and add:
+- `MONGODB_URI`: Atlas connection string. URL-encode reserved characters in the password.
+- `MONGODB_DB_NAME=dnsllm`
+- `MONGODB_VECTOR_COLLECTION=document_chunks`
+- `MONGODB_VECTOR_INDEX=vector_index`
 
-6. Open http://localhost:8100. On the first run, create the first administrator account at the one-time setup screen. After that, every visit opens the login page.
+Pull the configured Ollama models:
 
-## Login flow
-1. Enter administrator username and password.
-2. The server requests an OTP from 2Factor.in using the configured `TWOFACTOR_API_KEY`.
-3. Enter the SMS OTP. The server verifies it with 2Factor and then creates the authenticated session.
-4. The user is redirected to the private DNS LLM dashboard. Chat history is scoped to the signed-in user.
+```bash
+ollama pull qwen2.5:0.5b
+ollama pull nomic-embed-text
+sudo systemctl start ollama
+```
 
-The 2Factor API key must only be stored in the server's local `.env` file. Never put it in browser JavaScript or commit it to GitHub.
+Install dependencies and start:
 
-## Tailwind CSS
-- Source: `src/styles/input.css`
-- Tailwind scans EJS templates using `tailwind.config.js`
-- Generated stylesheet: `public/css/app.css`
-- `npm start` runs `npm run css:build` automatically. For live CSS development, run `npm run css:watch` in another terminal.
+```bash
+npm install
+npm start
+```
 
-## Database
-The MySQL connection is centralized in `src/config/database.js`. At startup, the app creates the user, settings, conversation, message, document and document-chunk tables if they do not exist. Use a MySQL account with permission to create tables in the selected database.
+Open http://localhost:8100. First run redirects to the one-time admin setup. Subsequent login uses the existing 2Factor OTP flow and opens the analytics dashboard.
 
-## Ollama
-Default API: `http://127.0.0.1:11434`. Configure `OLLAMA_CHAT_MODEL` in `.env` to select a different downloaded model. The embedding model is reserved for the PDF/RAG phase and is not yet used by chat.
+## MongoDB Atlas Vector Search index
 
-## Current scope
-- First administrator setup.
-- Username/password login followed by 2Factor SMS OTP verification.
-- Session-protected dashboard and per-user chat history.
-- EJS views styled with Tailwind CSS.
-- Local Ollama chat responses.
-- MySQL conversation and message storage.
-- Initial document/chunk schema for a later PDF/RAG phase.
+After the first PDF upload creates the `document_chunks` collection, create a Vector Search index in Atlas:
+- Database: value of `MONGODB_DB_NAME` (default `dnsllm`)
+- Collection: `document_chunks`
+- Index name: `vector_index`
 
-Use HTTPS and a persistent production session store before exposing the application publicly.
+Use this index definition (nomic-embed-text produces 768-dimensional vectors):
+
+```json
+{
+  "fields": [
+    {
+      "type": "vector",
+      "path": "embedding",
+      "numDimensions": 768,
+      "similarity": "cosine"
+    },
+    {
+      "type": "filter",
+      "path": "documentId"
+    }
+  ]
+}
+```
+
+The application stores each chunk with its source filename and document ID. The chat API embeds the question, retrieves the closest chunks using `$vectorSearch`, and asks Ollama to answer from that context. If no relevant chunk is found, the assistant is instructed not to invent document facts.
+
+## PDF upload notes
+- PDF uploads are limited to 20 MB.
+- Text-based PDFs are supported.
+- Scanned/image-only PDFs currently need OCR before upload.
+- Embeddings are generated sequentially using the configured Ollama embedding model.
+- Original PDF files are kept in the local `uploads/` folder; extracted chunks and vectors are stored in MongoDB Atlas; document metadata is stored in MySQL.
+
+## Environment variables
+
+See `.env.example`. Existing `DB_*`, `OLLAMA_*`, `PORT`, `SESSION_SECRET` and OTP configuration are retained. Add the `MONGODB_*` settings there. The actual `.env` is ignored by Git.
+
+## Important deployment notes
+- Keep MongoDB Atlas network access restricted to the application server where possible.
+- Use a dedicated least-privilege Atlas database user and rotate credentials if exposed.
+- Use HTTPS and a persistent production session store before public deployment.
+- Set a strong random `SESSION_SECRET`.
+- Back up MySQL and MongoDB data.

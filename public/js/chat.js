@@ -28,22 +28,19 @@ async function sendMessage(text) {
   addMessage('user', message);
   input.value = '';
   sendButton.disabled = true;
-  statusText.textContent = 'DNS AI is thinking...';
-  const pending = addMessage('assistant', 'Generating response...');
+  statusText.textContent = 'Searching knowledge base and generating answer...';
+  const pending = addMessage('assistant', 'Working...');
   try {
     const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, conversationId: window.DNS_LLM.conversationId })
     });
     const data = await response.json();
     if (!response.ok || !data.success) throw new Error(data.message || 'Request failed');
     window.DNS_LLM.conversationId = data.conversationId;
-    pending.textContent = data.reply;
-    statusText.textContent = 'Done · Local Ollama model';
-    if (window.location.pathname === '/' && data.conversationId) {
-      history.replaceState({}, '', '/chat/' + data.conversationId);
-    }
+    pending.textContent = data.reply + (data.sources?.length ? '\n\nSources: ' + data.sources.join(', ') : '');
+    statusText.textContent = data.matchedChunks ? 'Answered using ' + data.matchedChunks + ' document chunks' : 'Answered without a matching PDF source';
+    if (window.location.pathname === '/chat' && data.conversationId) history.replaceState({}, '', '/chat/' + data.conversationId);
   } catch (error) {
     pending.textContent = error.message;
     statusText.textContent = 'Could not complete request';
@@ -53,24 +50,7 @@ async function sendMessage(text) {
     messages.scrollTop = messages.scrollHeight;
   }
 }
-
-form?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  sendMessage(input.value);
-});
-document.querySelectorAll('.prompt-card').forEach((button) => {
-  button.addEventListener('click', () => {
-    input.value = button.dataset.prompt || '';
-    input.focus();
-  });
-});
-document.querySelector('#new-chat')?.addEventListener('click', () => {
-  window.DNS_LLM.conversationId = null;
-  window.location.href = '/';
-});
-input?.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && !event.shiftKey) {
-    event.preventDefault();
-    form.requestSubmit();
-  }
-});
+form?.addEventListener('submit', (event) => { event.preventDefault(); sendMessage(input.value); });
+document.querySelectorAll('.prompt-card').forEach((button) => button.addEventListener('click', () => { input.value = button.dataset.prompt || ''; input.focus(); }));
+document.querySelector('#new-chat')?.addEventListener('click', () => { window.DNS_LLM.conversationId = null; window.location.href = '/chat'; });
+input?.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); form.requestSubmit(); } });
