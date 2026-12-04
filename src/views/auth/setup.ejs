@@ -9,7 +9,7 @@
 <form method="post" action="/setup">
 <div class="mb-3"><label class="form-label">Full name</label><input class="form-control" name="fullName" required maxlength="120"></div>
 <div class="mb-3"><label class="form-label">Username</label><input class="form-control" name="username" required minlength="3" maxlength="40" autocomplete="username"></div>
-<div class="mb-3"><label class="form-label">Phone with country code</label><input class="form-control" name="phone" required inputmode="numeric" placeholder="919876543210"></div>
+<div class="mb-3"><label class="form-label">10-digit Indian mobile number</label><input class="form-control" name="phone" required inputmode="numeric" pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="9876543210"></div>
 <div class="mb-3"><label class="form-label">Password (minimum 8 characters)</label><input type="password" class="form-control" name="password" required minlength="8" autocomplete="new-password"></div>
 <div class="mb-4"><label class="form-label">2Factor API key</label><input type="password" class="form-control" name="twofactor_api_key" required autocomplete="off"><div class="form-text">Your API key is stored in DNS LLM settings and is not shown again.</div></div>
 <button class="btn btn-primary w-100 mt-2">Create administrator</button></form>
