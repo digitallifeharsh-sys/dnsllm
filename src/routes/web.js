@@ -76,10 +76,10 @@ router.get('/setup', async (_req, res, next) => {
 router.post('/setup', async (req, res, next) => {
   const fullName = String(req.body.fullName || '').trim();
   const username = String(req.body.username || '').trim();
-  const phone = String(req.body.phone || '').replace(/\D/g, '');
+  const phone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
   const password = String(req.body.password || '');
   const twofactorApiKey = String(req.body.twofactor_api_key || '').trim();
-  if (!fullName || !/^[a-zA-Z0-9_.-]{3,40}$/.test(username) || !/^[6-9]\d{9}$/.test(phone) || password.length < 8 || !twofactorApiKey) {
+  if (!fullName || !/^[6-9]\d{9}$/.test(phone)) return res.status(400).send('Enter a name and valid 10-digit Indian mobile number.');
     return res.status(400).render('auth/setup', {
       title: 'Create DNS LLM Admin',
       error: 'Name, username, valid 10-digit Indian mobile, password (minimum 8 characters), and 2Factor API key are required.'
@@ -285,7 +285,7 @@ router.post('/api/chat', requireAuth, async (req, res) => {
     );
     await connection.commit();
 
-    const phoneMatch = message.match(/(?:\\+?91[-\\s]?)?([6-9]\\d{9})/);
+    const phoneMatch = message.match(/(?:\+?91[-\s]?)?([6-9]\d{9})/);
     if (phoneMatch) {
       const phone = phoneMatch[1];
       await pool.execute(
@@ -346,7 +346,7 @@ router.get('/leads', requireAuth, async (req, res, next) => {
     const query = String(req.query.q || '').trim().slice(0, 100);
     const like = '%' + query + '%';
     const [leads] = await pool.query(
-      'SELECT id, full_name, phone, email, source, status, created_at FROM llm_leads WHERE (? = \'\' OR full_name LIKE ? OR phone LIKE ? OR email LIKE ?) ORDER BY created_at DESC LIMIT 500',
+      "SELECT id, full_name, phone, email, source, status, created_at FROM llm_leads WHERE (? = '' OR full_name LIKE ? OR phone LIKE ? OR email LIKE ?) ORDER BY created_at DESC LIMIT 500",
       [query, like, like, like]
     );
     res.render('leads/index', { title: 'Leads · DNS LLM', leads, query });
@@ -355,9 +355,9 @@ router.get('/leads', requireAuth, async (req, res, next) => {
 
 router.post('/leads', requireAuth, async (req, res, next) => {
   const fullName = String(req.body.fullName || '').trim().slice(0, 150);
-  const phone = String(req.body.phone || '').replace(/\\D/g, '').slice(-10);
+  const phone = String(req.body.phone || '').replace(/\D/g, '').slice(-10);
   const email = String(req.body.email || '').trim().slice(0, 190) || null;
-  if (!fullName || !/^[6-9]\\d{9}$/.test(phone)) return res.status(400).send('Enter a name and valid 10-digit Indian mobile number.');
+  if (!fullName || !/^[6-9]\d{9}$/.test(phone)) return res.status(400).send('Enter a name and valid 10-digit Indian mobile number.');
   try {
     await pool.execute(
       `INSERT INTO llm_leads (full_name, phone, email, source) VALUES (?, ?, ?, 'MANUAL')
